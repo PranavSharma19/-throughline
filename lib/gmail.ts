@@ -130,6 +130,8 @@ function isAutomatedMessage(headers: Header[] | undefined) {
 const styleWords = (value: string) => new Set(
   (value.toLowerCase().match(/[a-z][a-z'-]{2,}/g) ?? []).filter(word => !new Set(["about", "after", "again", "also", "been", "chance", "email", "from", "have", "into", "just", "like", "please", "reply", "that", "their", "there", "they", "this", "with", "would", "your"]).has(word))
 );
+type SentCandidate = { subject: string; body: string };
+const sentSampleCache = new Map<string, { expiresAt: number; samples: SentCandidate[] }>();
 
 function emailAddress(value: string) {
   return value.match(/<([^>]+)>/)?.[1] ?? value.match(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/)?.[0] ?? "";
@@ -137,11 +139,18 @@ function emailAddress(value: string) {
 
 /** Retrieves style examples only for the current request; nothing is persisted. */
 export async function getSentStyleExamples(session: Session, intent: string) {
-  const listed = await gmail(session, "/messages?labelIds=SENT&maxResults=30");
-  const candidates = await mapWithConcurrency(listed.messages ?? [], 2, async ({ id }: { id: string }) => {
-    const message: GmailMessage = await gmail(session, `/messages/${id}?format=full`);
-    return { subject: header(message.payload?.headers, "Subject"), body: cleanEmailText(body(message.payload) || message.snippet || "") };
-  });
+  const cached = sentSampleCache.get(session.email);
+  let candidates: SentCandidate[];
+  if (cached && cached.expiresAt > Date.now()) {
+    candidates = cached.samples;
+  } else {
+    const listed = await gmail(session, "/messages?labelIds=SENT&maxResults=30");
+    candidates = await mapWithConcurrency(listed.messages ?? [], 2, async ({ id }: { id: string }) => {
+      const message: GmailMessage = await gmail(session, `/messages/${id}?format=full`);
+      return { subject: header(message.payload?.headers, "Subject"), body: cleanEmailText(body(message.payload) || message.snippet || "") };
+    });
+    sentSampleCache.set(session.email, { expiresAt: Date.now() + 10 * 60 * 1000, samples: candidates });
+  }
   const intentWords = styleWords(intent);
   return candidates
     .filter((sample: { body: string }) => sample.body.trim().length > 20)
@@ -203,6 +212,25 @@ export async function getKeywordContext(session: Session, queryText: string, exc
     .sort((a, b) => b.score - a.score)
     .slice(0, 2)
     .map(({ id, subject, date, text }) => ({ id, subject, date, text }));
+}
+
+export async function getAttentionActions(session: Session) {
+  const listed = await gmail(session, "/threads?maxResults=12&q=" + encodeURIComponent("in:inbox"));
+  const threads = await mapWithConcurrency(listed.threads ?? [], 2, ({ id }: { id: string }) => getThread(session, id));
+  return threads.flatMap(thread => {
+    const latest = thread.messages.at(-1);
+    const incoming = [...thread.messages].reverse().find(message => !message.from.toLowerCase().includes(session.email.toLowerCase()));
+    if (!latest || !incoming || incoming.isAutomated) return [];
+    const text = `${latest.subject} ${latest.body}`.toLowerCase();
+    let action = "Draft a thoughtful reply";
+    let instruction = "Reply clearly and professionally. Address the sender's request directly.";
+    let priority = "Reply";
+    if (/interview|availability|schedule|calendar|meet|call/.test(text)) { action = "Share availability"; instruction = "Reply positively and propose or request availability for a call or meeting."; priority = "Schedule"; }
+    else if (/follow.?up|checking in|circling back/.test(text)) { action = "Write a follow-up"; instruction = "Acknowledge the follow-up and provide a concise status or next step."; priority = "Follow up"; }
+    else if (/update|status|progress|deadline/.test(text)) { action = "Prepare an update"; instruction = "Reply with a concise progress update, next step, and any relevant timing."; priority = "Update"; }
+    else if (/\?/.test(latest.body)) { action = "Answer their question"; instruction = "Answer the sender's question directly and concisely."; priority = "Question"; }
+    return [{ id: thread.id, subject: latest.subject || "(no subject)", from: incoming.from, action, instruction, priority, snippet: latest.body.slice(0, 180) }];
+  }).slice(0, 8);
 }
 
 const cleanHeader = (value: string) => value.replace(/[\r\n]/g, " ");

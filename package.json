@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "eval": "node scripts/evaluate.mjs"
   },
   "dependencies": {
     "jose": "^6.1.0",

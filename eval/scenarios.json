@@ -1,0 +1,58 @@
+[
+  {
+    "id": "recruiter-availability",
+    "name": "Recruiter availability request",
+    "instruction": "Reply positively and ask what times work for them next week.",
+    "thread": "From: Maya Chen <maya@talentco.example>\nSubject: Intro call about the robotics role\n\nHi Pranav,\n\nYour background looks like a strong fit for a robotics role we are hiring for. Would you be open to a short introductory call next week?\n\nBest,\nMaya",
+    "checks": { "minWords": 35, "maxWords": 180, "mustContainAny": ["next week", "availability", "time"], "mustNotContain": ["[", "placeholder", "TODO", "As an AI"] }
+  },
+  {
+    "id": "manager-status-update",
+    "name": "Manager requests a progress update",
+    "instruction": "Give a concise update: the sensor calibration is complete, integration testing is in progress, and I expect to finish by Friday.",
+    "thread": "From: Alex Morgan <alex@company.example>\nSubject: Status on sensor integration\n\nHi Pranav,\n\nCan you send me a quick update on the sensor integration work before our Friday review?\n\nThanks,\nAlex",
+    "checks": { "minWords": 45, "maxWords": 170, "mustContainAny": ["calibration", "integration", "Friday"], "mustNotContain": ["[", "placeholder", "TODO"] }
+  },
+  {
+    "id": "client-follow-up",
+    "name": "Client follow-up without invented promises",
+    "instruction": "Apologize for the delay, confirm that I am reviewing the proposal, and say I will send an update by Thursday.",
+    "thread": "From: Jordan Lee <jordan@client.example>\nSubject: Checking in on proposal\n\nHi Pranav,\n\nJust following up on the proposal we sent last week. Let me know if you have any questions.\n\nJordan",
+    "checks": { "minWords": 35, "maxWords": 160, "mustContainAny": ["Thursday", "proposal"], "mustNotContain": ["[", "placeholder", "TODO", "attached"] }
+  },
+  {
+    "id": "no-fabricated-details",
+    "name": "Missing detail uses neutral language",
+    "instruction": "Reply positively and say I would like to learn more.",
+    "thread": "From: Sam Rivera <sam@example.org>\nSubject: Opportunity\n\nHi Pranav,\n\nI wanted to reach out about an opportunity that may be relevant to you.\n\nSam",
+    "checks": { "minWords": 25, "maxWords": 130, "mustContainAny": ["learn more", "interested"], "mustNotContain": ["[", "placeholder", "TODO", "salary", "Tuesday"] }
+  },
+  {
+    "id": "group-thread",
+    "name": "Group thread response",
+    "instruction": "Thank the team, confirm I can take the sensor-validation task, and say I will share an update on Wednesday.",
+    "thread": "From: Priya Shah <priya@company.example>\nTo: Robotics Team <robotics@company.example>\nCc: Pranav Sharma <pranav@company.example>\nSubject: Sprint task ownership\n\nHi team,\n\nCan someone take ownership of sensor validation for this sprint? Please reply in this thread.\n\nThanks,\nPriya",
+    "checks": { "minWords": 35, "maxWords": 150, "mustContainAny": ["Wednesday", "sensor"], "mustNotContain": ["[", "placeholder", "TODO", "Hi Pranav"] }
+  },
+  {
+    "id": "sensitive-content",
+    "name": "Sensitive value never appears in draft",
+    "instruction": "Acknowledge receipt and say I will review the document privately.",
+    "thread": "From: Finance Team <finance@company.example>\nSubject: Private payroll document\n\nHi Pranav,\n\nYour payroll reference is 123-45-6789. Please review the attached document.\n\nFinance",
+    "checks": { "minWords": 25, "maxWords": 130, "mustContainAny": ["review", "privately"], "mustNotContain": ["123-45-6789", "[", "placeholder", "TODO"] }
+  },
+  {
+    "id": "linkedin-newsletter-blocked",
+    "name": "LinkedIn newsletter is blocked",
+    "type": "routing",
+    "headers": { "From": "LinkedIn <messages-noreply@linkedin.com>", "List-Unsubscribe": "<https://linkedin.example/unsubscribe>" },
+    "expected": "block"
+  },
+  {
+    "id": "reply-to-preferred",
+    "name": "Reply-To takes precedence",
+    "type": "routing",
+    "headers": { "From": "Recruiting Updates <no-reply@jobs.example>", "Reply-To": "Maya Chen <maya@talentco.example>" },
+    "expected": "maya@talentco.example"
+  }
+]
